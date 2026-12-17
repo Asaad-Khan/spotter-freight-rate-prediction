@@ -1,0 +1,36 @@
+{
+  "name": "Mixed city fallback",
+  "plan": {
+    "daily": true,
+    "members": [
+      "Smooth",
+      "Light31"
+    ],
+    "route": true,
+    "smooth_new_city": true
+  },
+  "settings": {
+    "Light31": {
+      "engine": "LightGBM",
+      "recipe": "ridge_residual",
+      "residual_scale": 1.0,
+      "ridge_alpha": 100.0,
+      "tree_params": {
+        "learning_rate": 0.06,
+        "min_child_samples": 20,
+        "n_estimators": 300,
+        "num_leaves": 31,
+        "objective": "regression_l2",
+        "reg_lambda": 0.0
+      }
+    },
+    "Smooth": {
+      "engine": "SmoothRate",
+      "params": {
+        "alpha": 10.0,
+        "curve_knots": 10,
+        "spatial_knots": 6
+      }
+    }
+  }
+}
