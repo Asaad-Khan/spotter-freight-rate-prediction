@@ -39,8 +39,15 @@ RECIPES = {
 }
 
 
-def reference_model():
-    return FeatureRidge(SHORTLIST, log_target=True, filter_train=True)
+def reference_model(alpha=100.0):
+    return FeatureRidge(SHORTLIST, log_target=True, filter_train=True, alpha=alpha)
+
+
+def make_candidate(config):
+    """Rebuild a saved Step 9 candidate without running or importing Optuna."""
+    if config["engine"] == "Ridge":
+        return reference_model(alpha=config["ridge_alpha"])
+    return FreightBooster(**config)
 
 
 def make_booster(engine, absolute):
@@ -103,9 +110,15 @@ def encoder_for(frame, native):
 class FreightBooster:
     """Fit either direct trees or an additive correction to the Step 7 Ridge model."""
 
-    def __init__(self, engine, recipe):
+    def __init__(self, engine, recipe, *, ridge_alpha=100.0, residual_scale=1.0,
+                 tree_params=None):
         self.engine = engine
         self.recipe = RECIPES[recipe]
+        self.ridge_alpha = ridge_alpha
+        self.residual_scale = residual_scale
+        self.tree_params = dict(tree_params or {})
+        if not self.recipe.residual and (ridge_alpha != 100.0 or residual_scale != 1.0):
+            raise ValueError("Ridge and correction settings require a residual model.")
         if self.recipe.native and engine != "CatBoost":
             raise ValueError("The native categorical comparison requires CatBoost.")
 
@@ -125,11 +138,12 @@ class FreightBooster:
         if self.recipe.residual:
             # Additive fit: the initial function is fitted on this history only.
             # Its own training residuals are the second stage's response.
-            self.base = reference_model().fit(x, y)
+            self.base = reference_model(self.ridge_alpha).fit(x, y)
             target -= np.log(self.base.predict(train) / train.distance.to_numpy())
         frame = tree_features(train, self.recipe.compact)
         self.encoder = encoder_for(frame, self.recipe.native).fit(frame)
         self.booster = make_booster(self.engine, self.recipe.absolute)
+        self.booster.set_params(**self.tree_params)
         options = {"cat_features": ["equipment", "pickup", "delivery"]} if self.recipe.native else {}
         self.booster.fit(self._matrix(frame), target, **options)
         return self
@@ -137,5 +151,6 @@ class FreightBooster:
     def predict(self, x):
         frame = tree_features(x, self.recipe.compact)
         log_prediction = self.booster.predict(self._matrix(frame))
-        scale = self.base.predict(x) if self.recipe.residual else x.distance.to_numpy()
-        return scale * np.exp(log_prediction)
+        if self.recipe.residual:
+            return self.base.predict(x) * np.exp(self.residual_scale * log_prediction)
+        return x.distance.to_numpy() * np.exp(log_prediction)

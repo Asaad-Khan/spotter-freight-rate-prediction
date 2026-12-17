@@ -1,4 +1,4 @@
-"""Fold-local freight features and a fixed Ridge model for Step 7."""
+"""Fold-local freight features and a configurable Ridge model."""
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
@@ -87,15 +87,16 @@ def training_mask(x, rpm):
 
 
 class FeatureRidge:
-    """Use fixed alpha to isolate the effect of features and target choices."""
+    """Keep the Step 7 penalty as the default for feature comparisons."""
 
-    def __init__(self, groups=(), *, log_target=False, filter_train=False):
+    def __init__(self, groups=(), *, log_target=False, filter_train=False, alpha=100.0):
         self.groups = frozenset(groups)
         unknown = self.groups.difference(GROUPS)
         if unknown:
             raise ValueError(f"Unknown feature groups: {sorted(unknown)}")
         self.log_target = log_target
         self.filter_train = filter_train
+        self.alpha = alpha
 
     def fit(self, x, y):
         rpm = y / x.distance
@@ -114,7 +115,7 @@ class FeatureRidge:
                                     ["pickup", "delivery"]))
         self.model = make_pipeline(
             ColumnTransformer(transformations, sparse_threshold=0),
-            Ridge(alpha=100.0),
+            Ridge(alpha=self.alpha),
         )
         self.model.fit(features, np.log(rpm) if self.log_target else rpm)
         return self

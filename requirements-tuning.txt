@@ -1,0 +1,2 @@
+-r requirements-boosting.txt
+optuna==4.6.0

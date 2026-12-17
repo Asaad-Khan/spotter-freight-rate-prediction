@@ -43,7 +43,7 @@ def run_candidate(engine, recipe, factory, reference, stress):
     return scores, (oof.prediction - oof.actual).abs()
 
 
-def paired_differences(errors, folds):
+def paired_differences(errors, folds, pairs=None):
     """Resample the same date blocks for all finalists, separately within each fold.
 
     Positive savings mean lower MAE. These are descriptive sensitivity ranges
@@ -65,8 +65,9 @@ def paired_differences(errors, folds):
         counts += sizes[sample].sum(axis=1)
     sampled = pd.DataFrame(totals / counts[:, None], columns=errors.columns)
     mae = errors.mean()
-    leaders = mae.drop("Ridge").sort_values().index
-    pairs = [(name, "Ridge") for name in leaders] + [(leaders[0], leaders[1])]
+    if pairs is None:
+        leaders = mae.drop("Ridge").sort_values().index
+        pairs = [(name, "Ridge") for name in leaders] + [(leaders[0], leaders[1])]
     rows = []
     for candidate, baseline in pairs:
         lower, upper = np.quantile(sampled[baseline] - sampled[candidate], [.025, .975])
