@@ -3,8 +3,8 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.ticker import PercentFormatter
 import pandas as pd
+from matplotlib.ticker import PercentFormatter
 
 
 def plot_daily(daily, path):
@@ -35,7 +35,7 @@ def plot_daily(daily, path):
         ax.yaxis.set_major_formatter(PercentFormatter(100, decimals=0))
         ax.set_xlim(start, end)
         ax.set_ylim(min(-1.0, data.p25.min() - .45), max(1., data.p75.max() + .25))
-        ticks = [pd.Timestamp("2025-09-01") + pd.Timedelta(days=i) for i in (0, 7, 14, 21, 30, 37, 44, 51, 60)]
+        ticks = [pd.Timestamp("2025-09-01") + pd.Timedelta(i, unit="D") for i in (0, 7, 14, 21, 30, 37, 44, 51, 60)]
         ax.set_xticks(ticks, [f"{t:%b} {t.day}" for t in ticks])
         ax.tick_params(axis="both", length=0, pad=8, labelcolor=muted, labelsize=9.5)
         ax.spines[:].set_visible(False)

@@ -3,18 +3,30 @@
 The post-holdout experiments here cannot supply an independent performance
 estimate. They never modify the Step 10 configuration or Step 11 results.
 """
+from functools import partial
+
 import numpy as np
 import pandas as pd
 from threadpoolctl import threadpool_limits
 
 from boosting import THREADS
-from ensemble import ROOT, MarketIndex, RouteAdjustment, SmoothRate, frozen_model
 from drift_plot import plot_comparison
+from ensemble import ROOT, MarketIndex, RouteAdjustment, SmoothRate, frozen_model
 from evaluate_holdout import OUTPUT as HOLDOUT
 from evaluate_holdout import verify_frozen
 from features import build_features, training_mask
-from validation import (CUTOFF, FEATURES, SOURCE, TARGET, fit_model, load_development,
-                        metrics, predict, stress_inputs, temporal_splits)
+from validation import (
+    CUTOFF,
+    FEATURES,
+    SOURCE,
+    TARGET,
+    fit_model,
+    load_development,
+    metrics,
+    predict,
+    stress_inputs,
+    temporal_splits,
+)
 
 OUT = ROOT / "reports" / "drift"
 REFERENCE = "Frozen ensemble"
@@ -117,7 +129,7 @@ def backtest(dev):
         inputs = future[FEATURES]
         damaged = stress_inputs(inputs) if fold in PRIMARY else None
         for name in [REFERENCE, *RECIPES]:
-            model = reference if name == REFERENCE else fit_model(lambda: CalendarModel(name), past)
+            model = reference if name == REFERENCE else fit_model(partial(CalendarModel, name), past)
             pred = predict(model, inputs)
             if name == CONTROL:
                 # The control must reproduce the ensemble's adjusted Smooth branch.
@@ -171,7 +183,7 @@ def date_sensitivity(dev):
     """Hold all shipment characteristics and imputed indices fixed across dates."""
     model = fit_model(frozen_model, dev)
     basket = model.market.transform(dev[FEATURES].reset_index(drop=True))
-    anchor = CUTOFF - pd.Timedelta(days=1)
+    anchor = CUTOFF - pd.Timedelta(1, unit="D")
     baseline = model.predict(basket.assign(date=anchor))
     rows = []
     # None of these dates activates the quarter-end ramp.

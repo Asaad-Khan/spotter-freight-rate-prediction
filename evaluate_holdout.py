@@ -3,9 +3,9 @@
 Both forecasts are completed and fingerprinted before any holdout rates are
 loaded. Only summary statistics and audit metadata are written to disk.
 """
+import json
 from hashlib import sha256
 from importlib.metadata import version
-import json
 from platform import python_version
 
 import numpy as np
@@ -18,8 +18,18 @@ from ensemble import FROZEN, ROOT, ROUTE, frozen_model
 from explore_outliers import BANDS
 from features import training_mask
 from holdout_plot import plot_daily
-from validation import (CUTOFF, FEATURES, SEED, SOURCE, TARGET, fit_model,
-                        input_issues, load_development, metrics, predict)
+from validation import (
+    CUTOFF,
+    FEATURES,
+    SEED,
+    SOURCE,
+    TARGET,
+    fit_model,
+    input_issues,
+    load_development,
+    metrics,
+    predict,
+)
 
 OUTPUT = ROOT / "reports" / "holdout"
 END = pd.Timestamp("2025-10-31")
@@ -38,7 +48,7 @@ def verify_frozen(path=FROZEN):
 def check_split(history, future):
     if len(history) != 38477 or len(future) != 9523:
         raise ValueError("Unexpected split size.")
-    for frame, first, last in [(history, "2025-01-01", CUTOFF - pd.Timedelta(days=1)),
+    for frame, first, last in [(history, "2025-01-01", CUTOFF - pd.Timedelta(1, unit="D")),
                                 (future, CUTOFF, END)]:
         if not frame.index.is_unique or frame.index.hasnans:
             raise ValueError("Missing or duplicate load IDs.")

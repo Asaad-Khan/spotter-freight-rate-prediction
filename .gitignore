@@ -6,3 +6,18 @@ __pycache__/
 data/
 scorer_results/
 validation_predictions.csv
+
+# Local analysis, charts and backups of submission files
+reports/
+catboost_info/
+.ruff_cache/
+
+# Local settings and downloaded copies of the challenge files
+.env
+.env.*
+!.env.example
+*.zip
+train[-_]test.csv
+validation.csv
+validation[-_]predictions[-_]template.csv
+december[-_]chart[-_]inputs.csv

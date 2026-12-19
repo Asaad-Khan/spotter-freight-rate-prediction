@@ -1,11 +1,12 @@
 """Tests of the Step 11B backtests and descriptive checks on synthetic inputs."""
 import unittest
+from functools import partial
 
 import numpy as np
 import pandas as pd
 
-from ensemble import MarketIndex
 import investigate_drift as drift
+from ensemble import MarketIndex
 from test_ensemble import shipments
 from validation import FEATURES, fit_model, predict
 
@@ -46,7 +47,7 @@ class DevelopmentTests(unittest.TestCase):
         train, future = shipments()
         for name in drift.RECIPES:
             with self.subTest(name=name):
-                model = fit_model(lambda: drift.CalendarModel(name), train)
+                model = fit_model(partial(drift.CalendarModel, name), train)
                 before = predict(model, future)
                 other = future.assign(posted_rate=-9, quote_signal=99).iloc[::-1]
                 np.testing.assert_allclose(before, predict(model, other).loc[before.index])

@@ -1,6 +1,6 @@
 # Choosing a freight rate model
 
-The development comparison selected **Mixed city fallback**. Its mean absolute error (MAE) was **$82.94 per load**, down from **$85.89** for the tuned Ridge and histogram gradient boosting model. The comparison used January–August 2025 only. We chose dollar MAE so each dollar of error carries the same weight. The assessment does not specify the hidden scoring metric.
+The development comparison selected **Mixed city fallback**. Its mean absolute error (MAE) was **$82.94 per load**, down from **$85.89** for the tuned Ridge and histogram gradient boosting model. The comparison used posted rates from January through August 2025. The input stress test used the frequency of missing indices, missing weights and negative weights in the unlabeled November–December batch. We chose dollar MAE so each dollar of error carries the same weight. The assessment does not specify the hidden scoring metric.
 
 ## How the model makes a prediction
 
@@ -23,15 +23,15 @@ The development comparison selected **Mixed city fallback**. Its mean absolute e
 
 The first fit used January–April to predict 9,696 May–June loads. The second used January–June to predict 9,671 July–August loads. Each of the 19,367 evaluation loads counts once. The training filter excludes rates per mile outside 0.5 to 2 times the median for peers with the same equipment and distance band. All evaluation loads remain in the metrics.
 
-The route correction reduced pooled MAE by $3.86 for the coordinate model and $2.67 for the 31-leaf hybrid, holding index treatment fixed. Averaging added a smaller $0.20 gain over the better individual adjusted model. The final ensemble reduced MAE in all four months. RMSE increased by $0.17 relative to the previous leader, and mean predicted minus actual rate was −$35.02. Large errors remain a limitation.
+The route correction reduced pooled MAE by $3.86 for the coordinate model and $2.67 for the 31-leaf hybrid, holding index treatment fixed. Averaging added a smaller $0.20 gain over the better individual adjusted model. The final ensemble beat the tuned histogram model on MAE in each of the four months. RMSE increased by $0.17 relative to the previous leader, and mean predicted minus actual rate was −$35.02. Large errors remain a limitation.
 
 ## Selection and robustness
 
-These windows informed feature development and model selection. September–October remains reserved for an independent assessment of the frozen choice.
+These windows informed feature development and model selection. The [September–October evaluation](holdout_results.md) used the configuration frozen after this comparison. Its MAE of **$114.56** is the estimate for the later, unseen period. The development MAE of $82.94 reflects repeated model selection on the same months.
 
 - Compare 16 fixed recipes. Require MAE no higher than the tuned histogram model in each time window and across the damaged-input tests. Require the average held-city MAE to match or improve on the original LightGBM hybrid. If no model qualifies, keep the previous leader.
 - Among qualifying models within $0.10 of the lowest pooled MAE, prefer fewer components, then lower pooled MAE, then lower held-city MAE. The two mixed variants tied on the ordinary windows. The new-city fallback broke the tie on six held-city tests, averaging $87.04 versus $87.18 without it.
-- The damaged-input MAE fell from $86.39 to $83.16. Those tests introduce more missing index values, missing weights and sign errors on originally clean loads.
+- The damaged-input MAE fell from $86.39 to $83.16. A seeded simulation increased the counts of missing indices, missing weights and weight sign errors on originally clean development loads. The target frequencies came from the unlabeled submission inputs. Repeating selection without the damaged-input criterion chose the same configuration.
 - After selection, hold out the remaining 52 cities in groups of four. Across 26 group-window tests the selected model averaged $87.22, compared with $87.96 without the fallback and $91.09 for the original LightGBM hybrid. These tests reuse development loads. They are reported separately and have no vote in the selection.
 - Resampling matched seven-day blocks within each window 5,000 times produced a central 95% range of $2.68–$3.23 for the MAE reduction versus the previous leader. This describes variation within the available weeks and does not account for selection or future market changes.
 
@@ -44,4 +44,4 @@ python -m unittest -v test_tuning test_ensemble
 python compare_ensembles.py --city-audit
 ```
 
-The script writes aggregate CSVs and `selection.json` under `reports/ensemble/`. It refits the selected model through the original validation code and compares it with the shared comparison run. The tracked `configs/step10_model.json` records the choice without fitted weights or private load data. The script leaves this file unchanged. Use `ensemble.frozen_model()` to construct a fresh estimator for the next evaluation.
+The script writes aggregate CSVs and `selection.json` under `reports/ensemble/`. It refits the selected model through the original validation code and compares it with the shared comparison run. The tracked `configs/step10_model.json` records the choice without fitted weights or private load data. The script leaves this file unchanged. The [final inference script](final_predictions.md) uses `ensemble.frozen_model()` to construct a fresh estimator from the saved configuration.

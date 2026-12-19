@@ -1,5 +1,6 @@
 """Small regression tests using synthetic freight rows only."""
 import unittest
+from functools import partial
 
 import numpy as np
 import pandas as pd
@@ -51,9 +52,9 @@ class TuningTests(unittest.TestCase):
         with threadpool_limits(limits=2):
             for family in ("LightGBM", "HistGB"):
                 with self.subTest(family=family):
-                    old = fit_model(lambda: FreightBooster(family, "ridge_residual"), train)
+                    old = fit_model(partial(FreightBooster, family, "ridge_residual"), train)
                     config = specification(family, BASE)
-                    new = fit_model(lambda: make_candidate(config), train)
+                    new = fit_model(partial(make_candidate, config), train)
                     values = predict(new, future)
                     np.testing.assert_allclose(values, predict(old, future))
                     np.testing.assert_allclose(values, predict(new, altered))
@@ -63,7 +64,7 @@ class TuningTests(unittest.TestCase):
         train, future = example_loads()
         ridge = fit_model(lambda: reference_model(alpha=10.0), train)
         config = specification("LightGBM", dict(BASE, alpha=10.0, rounds=5, scale=0.0))
-        hybrid = fit_model(lambda: make_candidate(config), train)
+        hybrid = fit_model(partial(make_candidate, config), train)
         np.testing.assert_allclose(predict(hybrid, future), predict(ridge, future))
 
 
