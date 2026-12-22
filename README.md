@@ -1,5 +1,7 @@
 # Freight rate prediction
 
+**[Validation predictions (CSV)](validation_predictions.csv)** · 12,000 loads for November and December 2025, in template order.
+
 A Ridge and LightGBM ensemble predicts the total freight rate for each truckload in US dollars. On **9,523 September–October 2025 loads**, its mean absolute error (MAE) was **$114.56 per load**, 27.1% lower than the Ridge baseline. I trained both models once on January–August data for this comparison.
 
 The main risk was underpricing. In October, **97.4% of predictions** fell below the posted rate. I kept the [original configuration](configs/step10_model.json) because [calendar adjustments](docs/drift_investigation.md) gave inconsistent results on earlier months.
@@ -23,7 +25,7 @@ The [holdout evaluator](evaluate_holdout.py) saves a fingerprint of both models�
 
 ## Reproduce the results
 
-Use 64-bit Python 3.12 or 3.13. A CPU is sufficient. From the repository root, create `data/` and copy in the four files supplied by Spotter. Replace any hyphens in the filenames with underscores. The repository excludes the source data and individual predictions.
+Use 64-bit Python 3.12 or 3.13. A CPU is sufficient. From the repository root, create `data/` and copy in the four files supplied by Spotter. Replace any hyphens in the filenames with underscores. The source data and local backups are excluded from the repository.
 
 | Local path | Expected contents |
 |---|---|

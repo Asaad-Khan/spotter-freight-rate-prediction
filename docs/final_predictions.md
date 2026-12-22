@@ -28,7 +28,7 @@ python score.py --predictions validation_predictions.csv --december-predictions 
 | `reports/submission/prediction_summary.csv` | Descriptive statistics for the predicted prices. |
 | `reports/submission/submission_audit.json` | Training and input counts, package versions and SHA-256 hashes. |
 
-The script validates both CSVs after writing them to temporary files. Before replacing an existing, different CSV it saves a copy in `reports/submission/backups/`. The blank validation template stays untouched. Keep raw files, backups and load-level predictions out of public source control.
+The script validates both CSVs after writing them to temporary files. Before replacing an existing, different CSV it saves a copy in `reports/submission/backups/`. The blank validation template stays untouched. The only CSV tracked in Git is [validation_predictions.csv](../validation_predictions.csv). The source files, December inputs and local backups stay outside the repository.
 
 ## How prices are assigned
 
